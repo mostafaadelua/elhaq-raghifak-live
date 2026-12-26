@@ -1,0 +1,1377 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#2a1a10" />
+<meta name="description" content="لعبة لايف: اكتب «عيش» وادخل طابور الفرن البلدي قبل ما العيش يخلص. اللايك يسرّع الفرن، والهدية تعمل صاج دهبي." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='38' rx='27' ry='17' fill='%23d98a2b'/%3E%3Cpath d='M14 32 Q32 22 50 32' stroke='%23fff0d2' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+<title>لعبة الحق رغيفك قبل ما يخلص</title>
+<style>
+  :root{
+    --bg:#2a1a10; --bg2:#1c110a; --panel:#fff7ea; --panel2:#ffedd2;
+    --ink:#3a2413; --muted:#8a6a4d; --line:#ecd9bd;
+    --bread:#d98a2b; --bread-d:#a85f14; --fire:#e8541d; --gold:#f2b705;
+    --red:#e0234e; --green:#1d9e62; --sky:#2b7fd4;
+    --shadow:0 10px 28px rgba(0,0,0,.35);
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f3e2c7; --bg2:#e9d2ac; --shadow:0 10px 28px rgba(90,55,10,.22); }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0; color:var(--ink); overflow:hidden;
+    font-family:"Segoe UI", Tahoma, "Noto Kufi Arabic", Arial, sans-serif;
+    background:
+      radial-gradient(120% 60% at 50% -10%, rgba(242,183,5,.28), transparent 60%),
+      linear-gradient(180deg, var(--bg), var(--bg2));
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button{font:inherit; cursor:pointer; border:0; touch-action:manipulation}
+  input{touch-action:manipulation}
+  button:focus-visible, input:focus-visible{outline:3px solid var(--sky); outline-offset:2px}
+  .app{max-width:500px; margin:0 auto; height:calc(100dvh - max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); display:flex; flex-direction:column; gap:8px; padding:10px 12px 12px}
+
+  /* ---------- top counters ---------- */
+  .topbar{display:flex; align-items:stretch; gap:8px}
+  .counter{flex:1; background:var(--panel); border:1.5px solid var(--line); border-radius:16px; padding:6px 10px; text-align:center; box-shadow:var(--shadow)}
+  .counter .lab{font-size:11.5px; font-weight:700; color:var(--muted); display:flex; align-items:center; justify-content:center; gap:4px; white-space:nowrap}
+  .counter .val{font-size:27px; font-weight:900; line-height:1.1; font-variant-numeric:tabular-nums}
+  .counter.bread .val{color:var(--bread-d)}
+  .counter.time .val{color:var(--sky)}
+  .counter.time.low .val{color:var(--red); animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.45}}
+  .icon-btn{width:46px; border-radius:16px; background:var(--panel); border:1.5px solid var(--line); font-size:19px; color:var(--ink); box-shadow:var(--shadow); min-height:44px}
+  .badge-row{display:flex; align-items:stretch; gap:8px}
+  .livebadge{flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:7px; background:#3a2413; color:#ffe9c4; border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:800; text-align:center}
+  .livebadge span:last-child{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .livebadge .dot{width:9px;height:9px;border-radius:50%;background:#9c8a72;flex:none}
+  .livebadge.ok .dot{background:#2ee06f; animation:pulse 1.4s infinite}
+  .livebadge.warn .dot{background:var(--gold); animation:pulse 1s infinite}
+  .livebadge.err .dot{background:var(--red)}
+  @keyframes pulse{50%{transform:scale(1.45); opacity:.6}}
+  .icon-btn.small{width:42px; min-height:38px; border-radius:999px; display:grid; place-items:center; padding:0}
+  .icon-btn.small[aria-pressed="true"]{background:#3a2413; color:#ffd98a}
+  .exit-btn{flex:none; border-radius:999px; background:#b3123a; color:#fff; font-size:13.5px; font-weight:900; padding:0 16px; min-height:38px; box-shadow:var(--shadow)}
+  .exit-btn:active{transform:scale(.96)}
+  .exit-btn[hidden]{display:none}
+  body.clean .name-row, body.clean .queue-head .auto-toggle{display:none}
+  body.clean .ctl{min-height:48px; font-size:14px; padding:7px 6px 6px}
+  body.clean .ctl small{display:none}
+  body.clean .activity{font-size:15px}
+  body.clean .qrow .nm{font-size:16.5px}
+
+  /* ---------- scene ---------- */
+  .scene{position:relative; border-radius:22px; overflow:hidden; box-shadow:var(--shadow); border:2px solid rgba(255,233,196,.35); flex:none;
+    background:linear-gradient(180deg,#7a4a21 0%, #96602c 46%, #6e421c 46.2%, #5c3717 100%)}
+  .scene svg{display:block; width:100%; height:auto}
+  .flames{transform-origin:50% 100%; transition:transform .35s}
+  .flame-a{animation:flick .55s ease-in-out infinite alternate; transform-origin:50% 100%}
+  .flame-b{animation:flick .4s ease-in-out infinite alternate-reverse; transform-origin:50% 100%}
+  @keyframes flick{from{transform:scaleY(.86) skewX(-2deg)}to{transform:scaleY(1.12) skewX(2.5deg)}}
+  .baker-arm{animation:peel 2.4s ease-in-out infinite; transform-origin:78% 62%}
+  @keyframes peel{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-7deg)}}
+  .scene.paused .flame-a,.scene.paused .flame-b,.scene.paused .baker-arm{animation-play-state:paused}
+  .scene.dark::after{content:""; position:absolute; inset:0; background:rgba(8,6,20,.72); pointer-events:none}
+  .scene.fireup .flames{transform:scale(1.5)}
+  .ready-shelf{position:absolute; top:8px; inset-inline-start:10px; background:rgba(58,36,19,.82); color:#ffe9c4; border-radius:12px; padding:4px 10px; font-size:12px; font-weight:800; display:flex; gap:5px; align-items:center}
+  .ready-shelf .loaves{display:flex; gap:2px}
+  .mini-loaf{width:17px;height:11px;border-radius:50% 50% 46% 46%/72% 72% 40% 40%;background:radial-gradient(ellipse at 50% 32%,#f3c269,#c97a1e);border:1px solid #9c5a10;position:relative}
+  .mini-loaf::after{content:"";position:absolute;inset:3px 4px auto;height:2px;border-radius:2px;background:rgba(255,240,210,.75)}
+  .speed-chip{position:absolute; top:8px; inset-inline-end:10px; background:rgba(58,36,19,.82); color:#ffd98a; border-radius:12px; padding:5px 10px; font-size:12px; font-weight:900; font-variant-numeric:tabular-nums}
+  .bakebar-wrap{position:absolute; left:12px; right:12px; bottom:9px; background:rgba(40,24,10,.78); border-radius:12px; padding:6px 10px 8px; color:#ffe9c4}
+  .bakebar-wrap .blab{display:flex; justify-content:space-between; font-size:11.5px; font-weight:800; margin-bottom:4px}
+  .bakebar{height:10px; border-radius:99px; background:rgba(255,255,255,.18); overflow:hidden}
+  .bakebar i{display:block; height:100%; width:0%; border-radius:99px; background:linear-gradient(90deg,#f2b705,#e8541d); transition:width .12s linear}
+  .event-banner{position:absolute; inset-inline:14px; top:44px; z-index:5; background:#fff3d6; color:#7a3c05; border:2.5px solid var(--gold); border-radius:16px; padding:9px 12px; font-weight:900; font-size:15.5px; text-align:center; box-shadow:0 12px 26px rgba(0,0,0,.4); opacity:0; transform:translateY(-14px) scale(.96); pointer-events:none; transition:.28s}
+  .event-banner.show{opacity:1; transform:none}
+  .event-banner small{display:block; font-size:12px; font-weight:700; color:#a06a25; margin-top:2px}
+  .float-heart,.fly-loaf{position:absolute; z-index:6; pointer-events:none}
+  .float-heart{color:var(--red); filter:drop-shadow(0 3px 5px rgba(0,0,0,.35))}
+
+  /* ---------- queue ---------- */
+  .queue-head{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 2px}
+  .queue-head h2{margin:0; font-size:16px; font-weight:900; color:#ffe9c4}
+  @media (prefers-color-scheme: light){ .queue-head h2{color:#5c3717} }
+  .auto-toggle{display:flex; align-items:center; gap:7px; background:var(--panel); border:1.5px solid var(--line); color:var(--ink); border-radius:999px; padding:6px 12px 6px 8px; font-size:12px; font-weight:800; min-height:38px}
+  .auto-toggle .sw{width:36px;height:21px;border-radius:99px;background:#cdb894;position:relative;flex:none;transition:.2s}
+  .auto-toggle .sw::after{content:"";position:absolute;top:2.5px;inset-inline-start:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .auto-toggle[aria-pressed="true"] .sw{background:var(--green)}
+  .auto-toggle[aria-pressed="true"] .sw::after{transform:translateX(-15px)}
+  .queue{flex:1; min-height:64px; overflow-y:auto; background:var(--panel); border:1.5px solid var(--line); border-radius:20px; padding:8px; box-shadow:var(--shadow); scrollbar-width:thin}
+  .qrow{display:flex; align-items:center; gap:9px; padding:6px 8px; border-radius:14px; animation:slidein .3s ease}
+  @keyframes slidein{from{opacity:0; transform:translateY(8px)}}
+  .qrow + .qrow{border-top:1px dashed var(--line)}
+  .qrow.front{background:linear-gradient(90deg,#ffe3ae,#fff3d6); border:1.5px solid var(--gold)}
+  .qrow.front + .qrow{border-top:0}
+  .pos{width:24px; text-align:center; font-weight:900; color:var(--muted); font-variant-numeric:tabular-nums; flex:none}
+  .avatar{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:900;font-size:16px;border:2.5px solid #fff;box-shadow:0 2px 7px rgba(0,0,0,.25)}
+  .qrow .who{flex:1; min-width:0}
+  .qrow .nm{font-weight:900; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .qrow .sub{font-size:11.5px; color:var(--muted); font-weight:700}
+  .dots{display:flex; gap:3px; flex:none}
+  .dots i{width:15px;height:10px;border-radius:50% 50% 46% 46%/72% 72% 40% 40%;background:#e8d9bf;border:1px solid #d8c49c}
+  .dots i.got{background:radial-gradient(ellipse at 50% 32%,#f3c269,#c97a1e);border-color:#9c5a10}
+  .gift-tag{background:linear-gradient(180deg,#ffd94d,#f2b705); color:#6b4600; font-size:10.5px; font-weight:900; border-radius:99px; padding:2px 8px; flex:none}
+  .queue-empty{text-align:center; color:var(--muted); font-weight:800; padding:18px 10px; font-size:14px; line-height:1.7}
+  .activity{min-height:22px; font-size:13px; font-weight:800; color:#ffe9c4; text-align:center; padding:0 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  @media (prefers-color-scheme: light){ .activity{color:#6e421c} }
+
+  /* ---------- controls ---------- */
+  .name-row{display:flex; gap:8px}
+  .name-row input{flex:1; min-width:0; border:1.5px solid var(--line); background:var(--panel); color:var(--ink); border-radius:14px; padding:10px 14px; font:inherit; font-weight:700; font-size:16px; min-height:44px}
+  .name-row input::placeholder{color:var(--muted); font-weight:600}
+  .controls{display:grid; grid-template-columns:1.25fr 1fr 1.25fr; gap:8px}
+  .ctl{border-radius:18px; padding:10px 6px 9px; color:#fff; font-weight:900; font-size:16px; line-height:1.25; box-shadow:var(--shadow); min-height:64px; transition:transform .08s; position:relative}
+  .ctl:active{transform:scale(.95)}
+  .ctl small{display:block; font-size:11px; font-weight:800; opacity:.92; margin-top:2px}
+  .ctl .cnt{position:absolute; top:6px; inset-inline-end:9px; background:rgba(0,0,0,.28); border-radius:99px; padding:0 8px; font-size:12px; font-variant-numeric:tabular-nums}
+  .ctl.comment{background:linear-gradient(180deg,#3f9be0,#1f6fb8)}
+  .ctl.like{background:linear-gradient(180deg,#f0446e,#c21847)}
+  .ctl.gift{background:linear-gradient(180deg,#ffc61a,#e09a00); color:#5c3d00}
+  .ctl:disabled{opacity:.45; cursor:not-allowed}
+  .ctl.cooling{filter:saturate(.4)}
+
+  /* ---------- overlays ---------- */
+  .overlay{position:fixed; inset:0; z-index:20; background:rgba(24,13,5,.72); display:block; padding:16px 16px calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); overflow-y:auto}
+  .overlay[hidden]{display:none}
+  .sheet{background:var(--panel); border-radius:26px; max-width:440px; width:100%; padding:22px 20px; text-align:center; box-shadow:var(--shadow); border:2px solid var(--line); margin:12px auto}
+  .sheet h1{margin:0 0 4px; font-size:27px; font-weight:900; color:var(--bread-d); line-height:1.35}
+  .sheet .tag{margin:0 0 14px; font-weight:800; color:var(--muted); font-size:14px}
+  .how{text-align:right; display:grid; gap:9px; margin:0 0 14px; padding:0; list-style:none}
+  .how li{display:flex; gap:10px; align-items:flex-start; background:var(--panel2); border:1.5px solid var(--line); border-radius:15px; padding:10px 12px; font-size:14px; font-weight:700; line-height:1.65}
+  .how .ic{flex:none; width:34px; height:34px; border-radius:11px; display:grid; place-items:center; color:#fff}
+  .sim-note{background:#3a2413; color:#ffe9c4; border-radius:14px; padding:10px 13px; font-size:13px; font-weight:800; line-height:1.7; margin:14px 0 4px; text-align:right}
+  .big-btn{width:100%; background:linear-gradient(180deg,#f59a23,#d96f06); color:#fff; font-size:19px; font-weight:900; border-radius:17px; padding:15px; box-shadow:0 8px 20px rgba(217,111,6,.4); min-height:56px}
+  .big-btn:active{transform:scale(.98)}
+  .secondary-btn{width:100%; background:var(--panel2); color:var(--ink); border:1.5px solid var(--line); font-size:15px; font-weight:900; border-radius:15px; padding:12px; min-height:48px; margin-top:9px}
+  .sheet{position:relative}
+  .sheet-close{position:absolute; top:12px; inset-inline-end:12px; width:38px; height:38px; border-radius:50%; background:var(--panel2); border:1.5px solid var(--line); color:var(--ink); font-size:17px; font-weight:900; display:grid; place-items:center}
+  .sheet-close[hidden]{display:none}
+  .connect-box{text-align:right; background:var(--panel2); border:2px solid var(--gold); border-radius:19px; padding:14px; margin-bottom:13px}
+  .connect-box h2, .steps-box h2{margin:0 0 9px; font-size:16.5px; font-weight:900; color:var(--bread-d)}
+  .field label{display:block; font-size:13px; font-weight:900; margin-bottom:5px}
+  .field input{width:100%; border:1.5px solid var(--line); background:#fffdf7; color:var(--ink); border-radius:13px; padding:11px 13px; font:inherit; font-weight:800; font-size:16px; min-height:48px}
+  .field input::placeholder{color:var(--muted); font-weight:600}
+  .field + .field{margin-top:10px}
+  .ltr{direction:ltr; text-align:left}
+  .conn-row{display:flex; gap:8px; margin-top:11px}
+  .conn-btn{flex:1; background:linear-gradient(180deg,#e0234e,#b3123a); color:#fff; font-size:16.5px; font-weight:900; border-radius:14px; padding:12px 8px; min-height:50px; box-shadow:0 7px 16px rgba(224,35,78,.32)}
+  .conn-btn:disabled{opacity:.5; cursor:not-allowed}
+  .disconnect-btn{background:#fffdf7; color:#b3123a; border:1.5px solid #f0b7c6; font-weight:900; border-radius:14px; padding:12px 16px; min-height:50px}
+  .conn-status{margin-top:11px; border-radius:12px; padding:9px 12px; font-size:13px; font-weight:800; line-height:1.65; background:#fff3d6; color:#7a4a05; border:1.5px solid var(--line)}
+  .conn-status.ok{background:#e2f6ea; color:#0d6b3c; border-color:#a9dfc0}
+  .conn-status.err{background:#fde7ec; color:#9c1030; border-color:#f3b3c2}
+  .no-pass{margin:9px 0 0; font-size:12.5px; font-weight:800; color:var(--muted); line-height:1.6}
+  .connect-box details{margin-top:11px; font-size:13px; font-weight:800; color:var(--muted)}
+  .connect-box summary{cursor:pointer; padding:6px 0; color:var(--bread-d)}
+  .connect-box details p{margin:6px 0 0; line-height:1.65; font-weight:700}
+  .steps-box{text-align:right; margin-bottom:13px}
+  .steps-box ol{margin:0; padding-inline-start:21px; display:grid; gap:6px; font-size:13.5px; font-weight:700; line-height:1.65}
+  .steps-box .fallback{margin:10px 0 0; font-size:12.5px; font-weight:800; color:var(--muted); line-height:1.7}
+  .toggle-row{display:flex; flex-wrap:wrap; gap:7px; margin-bottom:13px}
+  .toggle-chip{display:flex; align-items:center; gap:7px; background:var(--panel2); border:1.5px solid var(--line); color:var(--ink); border-radius:999px; padding:7px 12px 7px 8px; font-size:12.5px; font-weight:800; min-height:40px}
+  .toggle-chip .sw{width:36px;height:21px;border-radius:99px;background:#cdb894;position:relative;flex:none;transition:.2s}
+  .toggle-chip .sw::after{content:"";position:absolute;top:2.5px;inset-inline-start:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .toggle-chip[aria-pressed="true"] .sw{background:var(--green)}
+  .toggle-chip[aria-pressed="true"] .sw::after{transform:translateX(-15px)}
+  .view-row{display:flex; gap:8px; margin-top:9px}
+  .view-row .secondary-btn{margin-top:0; flex:1}
+  .real-tag{background:#1f6fb8; color:#fff; font-size:10.5px; font-weight:900; border-radius:99px; padding:2px 8px; flex:none}
+  .queue-more{text-align:center; color:var(--muted); font-weight:900; font-size:13px; padding:9px 4px 4px}
+  .auto-next{margin:4px 0 0; font-size:13.5px; font-weight:900; color:var(--bread-d)}
+  .podium{display:flex; align-items:flex-end; justify-content:center; gap:8px; margin:16px 0 6px}
+  .pod{flex:1; max-width:118px}
+  .pod .avatar{width:52px;height:52px;font-size:21px;margin:0 auto 5px}
+  .pod .pnm{font-weight:900; font-size:14.5px; line-height:1.3; word-break:break-word}
+  .pod .ploaf{font-size:12px; font-weight:800; color:var(--muted); margin-bottom:7px}
+  .pod .block{border-radius:13px 13px 0 0; display:grid; place-items:center; font-size:24px; font-weight:900; color:#fff}
+  .pod.p1 .block{height:86px; background:linear-gradient(180deg,#ffc61a,#dd9500)}
+  .pod.p2 .block{height:60px; background:linear-gradient(180deg,#b9c4cc,#8b99a3)}
+  .pod.p3 .block{height:44px; background:linear-gradient(180deg,#d98a4b,#b06a30)}
+  .rest-list{text-align:right; margin:12px 0; display:grid; gap:5px; max-height:168px; overflow-y:auto}
+  .rest-list div{display:flex; justify-content:space-between; background:var(--panel2); border:1.5px solid var(--line); border-radius:11px; padding:7px 12px; font-size:13.5px; font-weight:800}
+  .stats{display:flex; gap:7px; margin:12px 0 16px}
+  .stats div{flex:1; background:var(--panel2); border:1.5px solid var(--line); border-radius:13px; padding:7px 2px}
+  .stats b{display:block; font-size:18px; font-variant-numeric:tabular-nums}
+  .stats span{font-size:11px; font-weight:800; color:var(--muted)}
+  .round-settings{text-align:right; background:var(--panel2); border:1.5px solid var(--line); border-radius:19px; padding:13px 14px; margin-bottom:13px}
+  .round-settings h2{margin:0 0 10px; font-size:16.5px; font-weight:900; color:var(--bread-d)}
+  .seg-row{display:flex; align-items:center; gap:8px; margin-bottom:9px}
+  .seg-row:last-child{margin-bottom:0}
+  .seg-row .seg-lab{flex:none; width:86px; font-size:13px; font-weight:900}
+  .seg{display:flex; flex:1; gap:6px}
+  .seg button{flex:1; background:#fffdf7; border:1.5px solid var(--line); color:var(--ink); border-radius:12px; padding:9px 2px; font-size:14px; font-weight:900; min-height:42px; font-variant-numeric:tabular-nums}
+  .seg button[aria-pressed="true"]{background:#3a2413; color:#ffd98a; border-color:#3a2413}
+  .pin-btn{width:100%; margin-top:11px; background:#3a2413; color:#ffe9c4; font-size:14.5px; font-weight:900; border-radius:14px; padding:12px; min-height:48px}
+  .pin-btn:active{transform:scale(.98)}
+  .publish-box{text-align:right; margin-top:16px; background:var(--panel2); border:1.5px solid var(--line); border-radius:19px; padding:6px 14px}
+  .publish-box summary{cursor:pointer; padding:10px 0; font-size:15.5px; font-weight:900; color:var(--bread-d)}
+  .publish-box .pub-body{font-size:13.5px; font-weight:700; line-height:1.75; padding-bottom:12px}
+  .publish-box .pub-body p{margin:0 0 9px}
+  .publish-box ol{margin:0 0 10px; padding-inline-start:21px; display:grid; gap:4px}
+  .publish-box .rec{background:#e2f6ea; color:#0d6b3c; border:1.5px solid #a9dfc0; border-radius:12px; padding:9px 12px}
+  .credit{margin:14px 0 0; font-size:12px; font-weight:800; color:var(--muted)}
+  @media (max-height:640px){
+    .counter .val{font-size:22px}
+    .ctl{min-height:56px; font-size:15px}
+    .sheet h1{font-size:23px}
+  }
+  @media (max-height:560px){
+    .scene{max-height:34dvh}
+    .scene svg{height:100%; width:100%}
+    .queue{min-height:44px}
+    .activity{display:none}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="counter bread">
+      <div class="lab">العيش اللي فاضل</div>
+      <div class="val" id="breadLeft">30</div>
+    </div>
+    <div class="counter time" id="timeBox">
+      <div class="lab">الوقت</div>
+      <div class="val" id="timeLeft">1:30</div>
+    </div>
+    <div class="counter">
+      <div class="lab">في الطابور</div>
+      <div class="val" id="queueCount">0</div>
+    </div>
+    <button class="icon-btn" id="pauseBtn" type="button" aria-label="إيقاف مؤقت" hidden>❚❚</button>
+  </div>
+
+  <div class="badge-row">
+    <div class="livebadge" id="connBadge"><span class="dot"></span><span id="connBadgeText">مش مربوط باللايف</span></div>
+    <button class="exit-btn" id="exitBtn" type="button" hidden>خروج</button>
+    <button class="icon-btn small" id="cleanBtn" type="button" aria-pressed="false" aria-label="عرض نظيف للايف" title="عرض نظيف للايف">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+    <button class="icon-btn small" id="settingsBtn" type="button" aria-label="إعدادات الربط باللايف" title="إعدادات الربط باللايف">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+
+  <section class="scene" id="scene" aria-label="فرن عيش بلدي">
+    <svg viewBox="0 0 460 218" role="img" aria-label="فرن بلدي بيطلع عيش سخن">
+      <!-- wall bricks -->
+      <g fill="rgba(0,0,0,.10)">
+        <rect x="8" y="18" width="58" height="15" rx="4"/><rect x="76" y="18" width="58" height="15" rx="4"/>
+        <rect x="326" y="18" width="58" height="15" rx="4"/><rect x="394" y="18" width="58" height="15" rx="4"/>
+        <rect x="40" y="42" width="58" height="15" rx="4"/><rect x="362" y="42" width="58" height="15" rx="4"/>
+        <rect x="8" y="66" width="50" height="15" rx="4"/><rect x="402" y="66" width="50" height="15" rx="4"/>
+      </g>
+      <!-- oven dome -->
+      <path d="M118 168 L118 108 Q118 34 230 34 Q342 34 342 108 L342 168 Z" fill="#a85f2e"/>
+      <path d="M118 168 L118 108 Q118 34 230 34 Q342 34 342 108 L342 168" fill="none" stroke="#7c4218" stroke-width="7"/>
+      <g stroke="#8a4f20" stroke-width="4" fill="none" opacity=".65">
+        <path d="M140 92 Q230 58 320 92"/><path d="M132 126 Q230 94 328 126"/>
+      </g>
+      <!-- chimney smoke -->
+      <g fill="rgba(255,244,220,.55)">
+        <circle cx="230" cy="24" r="8"><animate attributeName="cy" values="26;8" dur="2.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="2.6s" repeatCount="indefinite"/></circle>
+        <circle cx="244" cy="28" r="6"><animate attributeName="cy" values="30;12" dur="2.6s" begin="1.3s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0" dur="2.6s" begin="1.3s" repeatCount="indefinite"/></circle>
+      </g>
+      <!-- oven mouth -->
+      <path d="M168 168 L168 122 Q168 76 230 76 Q292 76 292 122 L292 168 Z" fill="#2b1607"/>
+      <ellipse cx="230" cy="160" rx="56" ry="12" fill="#571f04"/>
+      <g class="flames" id="flames">
+        <path class="flame-a" d="M196 164 Q186 128 206 108 Q210 132 220 122 Q224 100 238 92 Q240 118 252 108 Q268 128 262 164 Z" fill="#e8541d"/>
+        <path class="flame-b" d="M208 164 Q202 138 218 124 Q224 140 232 130 Q240 116 248 128 Q258 142 250 164 Z" fill="#f59a23"/>
+        <path class="flame-a" d="M220 164 Q218 146 230 136 Q242 146 240 164 Z" fill="#ffd94d"/>
+      </g>
+      <!-- loaves inside -->
+      <g id="ovenLoaves">
+        <ellipse cx="198" cy="158" rx="17" ry="8" fill="#e8a94e" stroke="#b06a14" stroke-width="2"/>
+        <ellipse cx="262" cy="158" rx="17" ry="8" fill="#e8a94e" stroke="#b06a14" stroke-width="2"/>
+      </g>
+      <!-- counter -->
+      <rect x="86" y="168" width="288" height="15" rx="5" fill="#7c4a1e"/>
+      <rect x="100" y="183" width="260" height="35" fill="#5f3813"/>
+      <g fill="#4c2c0e"><rect x="118" y="190" width="52" height="21" rx="4"/><rect x="204" y="190" width="52" height="21" rx="4"/><rect x="290" y="190" width="52" height="21" rx="4"/></g>
+      <!-- baker -->
+      <g>
+        <circle cx="392" cy="96" r="21" fill="#e8b08a"/>
+        <path d="M371 92 Q392 66 413 92 L413 84 Q392 72 371 84 Z" fill="#fff7ea"/>
+        <rect x="368" y="86" width="48" height="9" rx="4.5" fill="#f3e2c7"/>
+        <circle cx="385" cy="98" r="2.6" fill="#3a2413"/><circle cx="399" cy="98" r="2.6" fill="#3a2413"/>
+        <path d="M384 108 Q392 114 400 108" stroke="#3a2413" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <path d="M366 168 L370 124 Q392 112 414 124 L418 168 Z" fill="#2b7fd4"/>
+        <path d="M378 168 L380 128 L404 128 L406 168 Z" fill="#fff7ea"/>
+        <g class="baker-arm">
+          <path d="M372 132 Q340 142 318 152" stroke="#e8b08a" stroke-width="11" fill="none" stroke-linecap="round"/>
+          <rect x="252" y="152" width="72" height="7" rx="3.5" fill="#a9743a" transform="rotate(-6 288 155)"/>
+          <ellipse cx="256" cy="146" rx="19" ry="9" fill="#f0b45c" stroke="#b06a14" stroke-width="2"/>
+          <path d="M244 143 Q256 138 268 143" stroke="#fff0d2" stroke-width="2.5" fill="none"/>
+        </g>
+      </g>
+      <!-- flour sack -->
+      <g>
+        <path d="M38 218 L44 168 Q64 156 84 168 L90 218 Z" fill="#e8dcc2"/>
+        <rect x="42" y="164" width="44" height="11" rx="5" fill="#cbb894"/>
+        <text x="64" y="200" text-anchor="middle" font-size="14" font-weight="900" fill="#8a6a4d">دقيق</text>
+      </g>
+      <!-- wheat -->
+      <g stroke="#e8b84b" stroke-width="3" stroke-linecap="round">
+        <path d="M436 218 L432 176"/><path d="M432 184 L420 172"/><path d="M432 184 L444 172"/>
+        <path d="M433 196 L421 186"/><path d="M433 196 L445 186"/>
+      </g>
+    </svg>
+    <div class="ready-shelf">جاهز على الصاج <span class="loaves" id="readyLoaves"></span></div>
+    <div class="speed-chip" id="speedChip">سرعة الفرن ×1.0</div>
+    <div class="event-banner" id="eventBanner" role="status" aria-live="polite"></div>
+    <div class="bakebar-wrap">
+      <div class="blab"><span id="bakeLabel">الرغيف الجاي بيستوي…</span><span id="heatLabel">حرارة الفرن عادية</span></div>
+      <div class="bakebar"><i id="bakeFill"></i></div>
+    </div>
+  </section>
+
+  <div class="queue-head">
+    <h2>طابور العيش</h2>
+    <button class="auto-toggle" id="autoToggle" type="button" aria-pressed="false">
+      جمهور تلقائي <span class="sw" aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <section class="queue" id="queueBox" aria-label="الناس اللي في الطابور"></section>
+  <div class="activity" id="activity" aria-live="polite">اكتب «عيش» في تعليق ودخّل اسم في الطابور</div>
+
+  <div class="name-row">
+    <input id="nameInput" type="text" maxlength="24" placeholder="اسم اللي علّق أو بعت هدية (للتحكم اليدوي)" autocomplete="off" />
+  </div>
+
+  <div class="controls">
+    <button class="ctl comment" id="commentBtn" type="button">
+      <span class="cnt" id="commentCount">0</span>
+      تعليق «عيش»
+      <small>يدخّل اسم في الطابور</small>
+    </button>
+    <button class="ctl like" id="likeBtn" type="button">
+      <span class="cnt" id="likeCount">0</span>
+      لايك
+      <small>يسرّع خروج العيش</small>
+    </button>
+    <button class="ctl gift" id="giftBtn" type="button">
+      <span class="cnt" id="giftCount">0</span>
+      صاج دهبي
+      <small>هدية: +2 رغيف ويقدّم صاحبها</small>
+    </button>
+  </div>
+</div>
+
+<!-- start / live setup -->
+<div class="overlay" id="startOverlay">
+  <div class="sheet">
+    <button class="sheet-close" id="setupCloseBtn" type="button" aria-label="اقفل الإعدادات" hidden>✕</button>
+    <h1>الحق رغيفك قبل ما يخلص</h1>
+    <p class="tag" id="gameTag">فرن بلدي، طابور طويل، و30 رغيف بس في الجولة. مين هيلحق؟</p>
+
+    <section class="connect-box" aria-label="الربط بلايف تيك توك">
+      <h2>اربطها باللايف</h2>
+      <div class="field">
+        <label for="ttUser">اسم حسابك على تيك توك</label>
+        <input id="ttUser" class="ltr" type="text" maxlength="24" placeholder="@username" autocomplete="off" autocapitalize="none" spellcheck="false" />
+      </div>
+      <div class="conn-row">
+        <button class="conn-btn" id="connectBtn" type="button">اربط باللايف</button>
+        <button class="disconnect-btn" id="disconnectBtn" type="button" hidden>افصل</button>
+      </div>
+      <div class="conn-status" id="connStatus" role="status" aria-live="polite">لسه ما اتربطش. ابدأ اللايف الأول، وبعدين ارجع هنا ودوس «اربط باللايف».</div>
+      <p class="no-pass">من غير باسورد خالص — ما تكتبش باسورد حسابك هنا ولا في أي مكان. الاسم بس.</p>
+      <details>
+        <summary>إعدادات متقدمة (لو الربط طلب مفتاح)</summary>
+        <div class="field">
+          <label for="apiKey">مفتاح خدمة الربط Euler Stream (اختياري)</label>
+          <input id="apiKey" class="ltr" type="password" placeholder="apiKey" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="field">
+          <label for="wsUrl">رابط خدمة ربط تانية (اختياري)</label>
+          <input id="wsUrl" class="ltr" type="text" placeholder="wss://example.com/live?uniqueId={user}" autocomplete="off" spellcheck="false" />
+        </div>
+        <p>المفتاح بيتبعت لخدمة الربط عشان توصل للايف، ومش بيتحفظ في الصفحة. الشاشة دي هتظهر للناس لو بتشارك شاشتك، فاقفلها قبل ما تبدأ الجولة.</p>
+      </details>
+    </section>
+
+    <section class="steps-box" aria-label="خطوات اللايف من الموبايل">
+      <h2>هتطلع لايف من الموبايل؟ اعمل كده بالترتيب</h2>
+      <ol>
+        <li>اكتب اسم حسابك فوق، وسيب اللعبة مفتوحة في متصفح الموبايل.</li>
+        <li>افتح تيك توك ودوس <b>+</b> وبعدين <b>LIVE</b>، واختار <b>Mobile gaming</b> أو مشاركة الشاشة لو ظهرت عندك، وابدأ اللايف.</li>
+        <li>ارجع للعبة ودوس <b>«اربط باللايف»</b> وبعدين <b>«ابدأ الجولة»</b>. الناس هتشوف شاشة موبايلك، ففعّل <b>عدم الإزعاج</b> عشان الإشعارات ما تظهرش.</li>
+        <li>قول للناس: اللي يكتب <b>«عيش»</b> يدخل الطابور باسمه، واللايك يسرّع الفرن، والهدية تعمل صاج دهبي وتقدّم صاحبها.</li>
+      </ol>
+      <p class="fallback">لو اختيار مشاركة الشاشة مش ظاهر في حسابك، مش هتقدر تعرض اللعبة من الموبايل ده — جرّب تحديث تيك توك، أو اطلع من كمبيوتر بـ TikTok LIVE Studio. ولو الربط التلقائي ما اشتغلش، الأزرار اليدوية تحت اللعبة شغالة: اكتب اسم اللي علّق ودوس الزر وانت شايف التعليقات.</p>
+      <button class="pin-btn" id="copyPinBtn" type="button">انسخ التعليق المثبّت للايف</button>
+    </section>
+
+    <section class="round-settings" aria-label="إعدادات الجولة">
+      <h2>إعدادات الجولة</h2>
+      <div class="seg-row">
+        <span class="seg-lab">وقت الجولة</span>
+        <div class="seg" id="timeSeg">
+          <button type="button" data-ms="60000" aria-pressed="false">دقيقة</button>
+          <button type="button" data-ms="90000" aria-pressed="true">دقيقة ونص</button>
+          <button type="button" data-ms="120000" aria-pressed="false">دقيقتين</button>
+        </div>
+      </div>
+      <div class="seg-row">
+        <span class="seg-lab">عدد العيش</span>
+        <div class="seg" id="breadSeg">
+          <button type="button" data-bread="20" aria-pressed="false">20 رغيف</button>
+          <button type="button" data-bread="30" aria-pressed="true">30 رغيف</button>
+          <button type="button" data-bread="50" aria-pressed="false">50 رغيف</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="toggle-row">
+      <button class="toggle-chip" id="setupAutoToggle" type="button" aria-pressed="false">جمهور تلقائي <span class="sw" aria-hidden="true"></span></button>
+      <button class="toggle-chip" id="autoNextToggle" type="button" aria-pressed="true">جولة جديدة لوحدها <span class="sw" aria-hidden="true"></span></button>
+      <button class="toggle-chip" id="soundToggle" type="button" aria-pressed="false">صوت اللعبة <span class="sw" aria-hidden="true"></span></button>
+    </div>
+
+    <button class="big-btn" id="startBtn" type="button">ابدأ الجولة</button>
+    <div class="view-row">
+      <button class="secondary-btn" id="fullscreenBtn" type="button">ملء الشاشة</button>
+      <button class="secondary-btn" id="cleanBtn2" type="button">عرض نظيف للايف</button>
+    </div>
+    <button class="secondary-btn" id="newRoundBtn" type="button" hidden>إنهاء الجولة دي وبدء جولة جديدة</button>
+
+    <ul class="how" style="margin-top:16px">
+      <li><span class="ic" style="background:#1f6fb8"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg></span><span>تعليق <b>«عيش»</b> يدخّل صاحبه الطابور، وكل واحد عايز كذا رغيف.</span></li>
+      <li><span class="ic" style="background:#c21847"><svg width="19" height="19" viewBox="0 0 24 24" fill="#fff"><path d="M12 21s-8-5.3-8-11a4.6 4.6 0 0 1 8-3.2A4.6 4.6 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg></span><span><b>اللايكات</b> بتسخّن الفرن وتسرّع خروج العيش.</span></li>
+      <li><span class="ic" style="background:#e09a00"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8s-4 0-4-2.5S12 3 12 8zM12 8s4 0 4-2.5S12 3 12 8z"/></svg></span><span>أي <b>هدية</b> تعمل صاج دهبي: العيش يزيد رغيفين وصاحبها يتقدم في الطابور.</span></li>
+    </ul>
+    <div class="sim-note">تيك توك ما عندوش ربط رسمي مفتوح لتعليقات وهدايا اللايف، فالربط التلقائي بيحاول يوصل من اسم الحساب عن طريق خدمة وسيطة، وممكن يحتاج لايف حقيقي أو مفتاح خدمة عشان يشتغل مع حسابك. لو ما اشتغلش، التحكم اليدوي جاهز على طول.</div>
+
+    <details class="publish-box">
+      <summary>نشر اللعبة: GitHub ولا Firebase؟</summary>
+      <div class="pub-body">
+        <p class="rec"><b>الترشيح: GitHub Pages.</b> اللعبة كلها ملف واحد ثابت، فالرفع عليها مجاني والرابط ثابت، وأي تعديل بعد كده بيبقى برفع نفس الملف تاني.</p>
+        <p><b>على GitHub Pages:</b></p>
+        <ol>
+          <li>اعمل مستودع (Repository) جديد وخليه Public.</li>
+          <li>ارفع ملف اللعبة بنفس الاسم <b dir="ltr">index.html</b>.</li>
+          <li>من <b dir="ltr">Settings ← Pages</b> اختار <b dir="ltr">Deploy from a branch</b> وبعدين فرع <b dir="ltr">main</b> ومجلد <b dir="ltr">/ (root)</b> واحفظ.</li>
+          <li>بعد دقيقة هيظهر الرابط على شكل <b dir="ltr">username.github.io/repo-name</b> — افتحه في متصفح الموبايل واطلع لايف منه.</li>
+        </ol>
+        <p><b>على Firebase Hosting:</b> ينفع برضه، بس خطواته أكتر: مشروع Firebase، تفعيل Hosting، وبعدين الرفع بأدوات Firebase أو من الكونسول. ومفيش ميزة إضافية للعبة دي هناك، لأنها من غير قاعدة بيانات ولا حسابات — الربط باللايف بيحصل من المتصفح نفسه أيًا كانت الاستضافة.</p>
+        <p>تقدر تضيف اسم حسابك في آخر الرابط عشان يبقى جاهز كل مرة، على شكل <b dir="ltr">?user=@username</b>.</p>
+      </div>
+    </details>
+    <p class="credit">النسخة النهائية 1.0 — Future Vision · Mostafa Adel</p>
+  </div>
+</div>
+
+<!-- end -->
+<div class="overlay" id="endOverlay" hidden>
+  <div class="sheet">
+    <h1 id="endTitle">العيش خلص</h1>
+    <p class="tag" id="endTag">دي منصة اللي لحقوا رغيفهم</p>
+    <div class="podium" id="podium"></div>
+    <div class="rest-list" id="restList"></div>
+    <div class="stats">
+      <div><b id="stComments">0</b><span>تعليق عيش</span></div>
+      <div><b id="stLikes">0</b><span>لايك</span></div>
+      <div><b id="stGifts">0</b><span>صاج دهبي</span></div>
+      <div><b id="stServed">0</b><span>رغيف اتوزع</span></div>
+    </div>
+    <p class="auto-next" id="autoNextText" hidden></p>
+    <button class="big-btn" id="againBtn" type="button">جولة جديدة</button>
+    <button class="secondary-btn" id="endSettingsBtn" type="button">إعدادات الربط باللايف</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var scene=$("scene"), queueBox=$("queueBox"), activity=$("activity"),
+      banner=$("eventBanner"), nameInput=$("nameInput"), exitBtn=$("exitBtn");
+
+  var NAMES=["أحمد","منى","كريم","سارة","محمود","ندى","عمر","هبة","يوسف","رنا","عم حسن","فاطمة","علي","مريم","خالد","دنيا","سامي","نور","طارق","آية","وليد","شيماء","إسراء","حسام","دعاء","زياد","ريم","أم أحمد","حاج محمود","سلمى","باسم","هالة","تامر","منار","شريف","عبير"];
+  var COLORS=["#c21847","#1f6fb8","#1d9e62","#7b4bc4","#e06a00","#0e8a8a","#b83a6e","#4a6fd4","#8a6d00","#c24b2a"];
+  var BASE_BAKE_MS=2400;
+
+  var S=null, timer=null, lastTick=0, idSeq=0, usedNames={};
+  var settings={ autoAudience:false, autoNext:true, sound:false, clean:false,
+                 roundMs:90000, bread:30 };
+  var conn={ status:"off", ws:null, user:"", wantConnected:false, retries:0,
+             gen:0, reconnectTimer:null, confirmed:false, lastGiftAt:0, giftBy:{},
+             lastHeartAt:0, detail:"" };
+  var pending=[]; /* real commenters waiting for the next round */
+  var resumeOnClose=false, autoNextTimer=null, wakeLock=null, audioCtx=null, lastPopAt=0;
+
+  function freshState(){
+    return {
+      phase:"idle", elapsed:0, timeLeft:settings.roundMs,
+      breadLeft:settings.bread, ready:0, bake:0, heat:0,
+      queue:[], done:[], comments:0, likes:0, gifts:0, served:0,
+      pauseUntil:0, boostUntil:0, bannerUntil:0,
+      nextEvent: 11000+Math.random()*5000, lastEvent:"",
+      nextAutoComment: 3500, nextAutoLike: 2500,
+      lastServe:0, giftReadyAt:0, darkUntil:0, fireUntil:0
+    };
+  }
+  S=freshState();
+
+  function pickName(){
+    var free=NAMES.filter(function(n){ return !usedNames[n]; });
+    if(!free.length){ usedNames={}; free=NAMES.slice(); }
+    var n=free[Math.floor(Math.random()*free.length)];
+    usedNames[n]=true;
+    return n;
+  }
+  function makePerson(name, key, real){
+    return { id:++idSeq, name:name, key:key||("sim:"+name), real:!!real,
+             want:2+Math.floor(Math.random()*3), got:0,
+             color:COLORS[idSeq%COLORS.length], gifts:0, finishedAt:null };
+  }
+  function initialOf(name){
+    var ch=Array.from(String(name||"?").trim())[0]||"?";
+    return escapeHtml(ch);
+  }
+  function typedUser(){
+    return $("ttUser").value.trim().replace(/^@+/,"").replace(/\s+/g,"");
+  }
+  function liveMode(){
+    return conn.wantConnected || conn.status==="on" || conn.status==="connecting" || !!typedUser();
+  }
+  function ensureAudio(){
+    if(!settings.sound) return;
+    try{
+      if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==="suspended") audioCtx.resume();
+    }catch(e){ audioCtx=null; }
+  }
+  function beep(freq, dur, delay){
+    if(!settings.sound || !audioCtx) return;
+    try{
+      var t=audioCtx.currentTime+(delay||0);
+      var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.type="sine"; o.frequency.value=freq;
+      g.gain.setValueAtTime(.12,t);
+      g.gain.exponentialRampToValueAtTime(.001,t+dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t+dur+.02);
+    }catch(e){}
+  }
+  function popSound(){
+    var now=Date.now();
+    if(now-lastPopAt<450) return;
+    lastPopAt=now; beep(660,.09,0);
+  }
+  function keepAwake(){
+    try{
+      if(navigator.wakeLock && !wakeLock){
+        navigator.wakeLock.request("screen").then(function(lock){
+          wakeLock=lock;
+          lock.addEventListener("release",function(){ wakeLock=null; });
+        }).catch(function(){});
+      }
+    }catch(e){}
+  }
+  function say(msg){ activity.textContent=msg; }
+  function showBanner(title, sub, ms){
+    banner.innerHTML=title+(sub?"<small>"+sub+"</small>":"");
+    banner.classList.add("show");
+    S.bannerUntil=S.elapsed+(ms||3400);
+  }
+
+  /* ---------- rendering ---------- */
+  function fmtTime(ms){
+    var s=Math.max(0,Math.ceil(ms/1000));
+    return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2);
+  }
+  function speedMult(){
+    var m=1+S.heat/55;
+    if(S.elapsed<S.boostUntil) m*=1.8;
+    return m;
+  }
+  function render(){
+    $("breadLeft").textContent=S.breadLeft;
+    $("timeLeft").textContent=fmtTime(S.timeLeft);
+    $("timeBox").classList.toggle("low", S.phase==="playing" && S.timeLeft<=15000);
+    $("queueCount").textContent=S.queue.length;
+    $("commentCount").textContent=S.comments;
+    $("likeCount").textContent=S.likes;
+    $("giftCount").textContent=S.gifts;
+    $("bakeFill").style.width=Math.min(100,S.bake*100)+"%";
+    var paused=S.elapsed<S.pauseUntil;
+    $("bakeLabel").textContent = paused ? "الفرن واقف دلوقتي…" :
+      (S.ready>=5 && !S.queue.length ? "الصاج مليان، مستني ناس" : "الرغيف الجاي بيستوي…");
+    $("heatLabel").textContent = S.heat>65 ? "الفرن مولّع من اللايكات" :
+      S.heat>30 ? "الفرن سخن" : "حرارة الفرن عادية";
+    $("speedChip").textContent="سرعة الفرن ×"+speedMult().toFixed(1);
+    $("flames").style.transform="scale("+(1+S.heat/160)+")";
+    scene.classList.toggle("dark", S.elapsed<S.darkUntil);
+    scene.classList.toggle("fireup", S.elapsed<S.fireUntil);
+    scene.classList.toggle("paused", S.phase!=="playing");
+    if(S.elapsed>S.bannerUntil) banner.classList.remove("show");
+    var rl=$("readyLoaves"), html="";
+    for(var i=0;i<S.ready;i++) html+='<span class="mini-loaf"></span>';
+    if(rl.innerHTML!==html) rl.innerHTML=html;
+    var giftBtn=$("giftBtn");
+    giftBtn.classList.toggle("cooling", S.phase==="playing" && S.elapsed<S.giftReadyAt);
+    exitBtn.hidden=!(S.phase==="playing" || S.phase==="paused");
+  }
+  function renderQueue(){
+    if(!S.queue.length){
+      queueBox.innerHTML='<div class="queue-empty">الطابور فاضي<br>'
+        +(liveMode() ? "قول للناس: اكتبوا «عيش» في التعليقات عشان تدخلوا الطابور"
+                     : "دوس تعليق «عيش» ودخّل أول اسم")+'</div>';
+      return;
+    }
+    var html="", shown=Math.min(S.queue.length,14);
+    for(var i=0;i<shown;i++){
+      var p=S.queue[i], dots="";
+      for(var d=0;d<p.want;d++) dots+='<i class="'+(d<p.got?"got":"")+'"></i>';
+      html+='<div class="qrow'+(i===0?" front":"")+'" data-id="'+p.id+'">'
+        +'<span class="pos">'+(i+1)+'</span>'
+        +'<span class="avatar" style="background:'+p.color+'">'+initialOf(p.name)+'</span>'
+        +'<span class="who"><span class="nm">'+escapeHtml(p.name)+'</span>'
+        +'<div class="sub">'+(i===0?"بيستلم عيشه دلوقتي":"عايز "+p.want+" رغيف")+'</div></span>'
+        +(p.real?'<span class="real-tag">لايف</span>':"")
+        +(p.gifts?'<span class="gift-tag">صاج دهبي</span>':"")
+        +'<span class="dots">'+dots+'</span></div>';
+    }
+    if(S.queue.length>shown)
+      html+='<div class="queue-more">ولسه '+(S.queue.length-shown)+' كمان مستنيين في الطابور</div>';
+    queueBox.innerHTML=html;
+  }
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});
+  }
+
+  /* ---------- actions ---------- */
+  function addToQueue(name, key, real){
+    var p=makePerson(name, key, real);
+    S.queue.push(p);
+    renderQueue(); render();
+    say(name+" كتب «عيش» ودخل الطابور رقم "+S.queue.length);
+    popSound();
+    return p;
+  }
+  function findInQueue(key){
+    for(var i=0;i<S.queue.length;i++) if(S.queue[i].key===key) return i;
+    return -1;
+  }
+  function bufferJoiner(name, key){
+    if(pending.length>=40) return false;
+    if(pending.some(function(x){return x.key===key;})) return false;
+    pending.push({name:name, key:key});
+    refreshConnUI();
+    return true;
+  }
+  function inRound(){ return S.phase==="playing" || S.phase==="paused"; }
+  function doComment(){
+    if(!inRound()) return;
+    var typed=nameInput.value.trim();
+    if(typed){
+      var key="manual:"+typed.toLowerCase();
+      if(findInQueue(key)>=0){ say(typed+" أصلًا في الطابور، استنى دورك يا بطل"); return; }
+      S.comments++;
+      addToQueue(typed, key, liveMode());
+      nameInput.value="";
+    } else if(liveMode()){
+      say("اكتب اسم اللي علّق «عيش» الأول، وبعدين دوس الزر");
+      nameInput.focus();
+      return;
+    } else {
+      S.comments++;
+      addToQueue(pickName());
+    }
+    render();
+  }
+  /* a real «عيش» comment from the live */
+  function realComment(name, key){
+    name=String(name||"مشاهد").slice(0,40);
+    if(!inRound()){
+      if(bufferJoiner(name,key)) say(name+" هيبدأ الطابور في الجولة الجاية");
+      return;
+    }
+    if(findInQueue(key)>=0){ say(name+" أصلًا في الطابور، دورك جاي يا بطل"); return; }
+    if(S.done.some(function(p){return p.key===key;})){
+      bufferJoiner(name,key);
+      say(name+" خد عيشه خلاص، وهيبدأ الجولة الجاية");
+      return;
+    }
+    if(S.queue.length>=40){
+      bufferJoiner(name,key);
+      say("الطابور مليان، و"+name+" هيبدأ الجولة الجاية");
+      return;
+    }
+    S.comments++;
+    addToQueue(name, key, true);
+  }
+  function spawnHeart(){
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var h=document.createElement("span");
+    h.className="float-heart";
+    h.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-5.3-8-11a4.6 4.6 0 0 1 8-3.2A4.6 4.6 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>';
+    h.style.left=(58+Math.random()*34)+"%";
+    h.style.bottom="46px";
+    scene.appendChild(h);
+    var anim=h.animate([
+      {transform:"translateY(0) scale(.7)",opacity:0},
+      {transform:"translateY(-34px) scale(1.1)",opacity:1,offset:.3},
+      {transform:"translateY(-96px) translateX("+(Math.random()*36-18)+"px) scale(1)",opacity:0}
+    ],{duration:1100,easing:"ease-out"});
+    anim.onfinish=function(){ h.remove(); };
+  }
+  function doLike(n, heatAmt){
+    if(!inRound()) return;
+    S.likes+=n;
+    S.heat=Math.min(100,S.heat+(heatAmt!=null?heatAmt:7*n));
+    var now=Date.now();
+    if(now-conn.lastHeartAt>350){ conn.lastHeartAt=now; spawnHeart(); }
+    render();
+  }
+  function realLike(count){
+    count=Math.max(1, Math.min(1000, parseInt(count,10)||1));
+    doLike(count, Math.min(34, 3+count*1.5));
+  }
+  /* golden tray: +2 loaves and the sender jumps forward */
+  function applyGift(person, isNew){
+    S.gifts++;
+    S.breadLeft=Math.min(99,S.breadLeft+2);
+    beep(880,.12,0); beep(1174,.16,.11);
+    if(person){
+      person.gifts++;
+      var idx=S.queue.indexOf(person);
+      var to=isNew ? Math.min(3,S.queue.length-1) : Math.max(0,idx-3);
+      if(idx>=0 && to!==idx){ S.queue.splice(idx,1); S.queue.splice(to,0,person); }
+      showBanner("صاج دهبي من "+escapeHtml(person.name),
+        "العيش زاد رغيفين، و"+escapeHtml(person.name)+" بقى رقم "+(to+1)+" في الطابور");
+      say(person.name+" بعت هدية واتقدم في الطابور");
+    } else {
+      S.breadLeft=Math.min(99,S.breadLeft+1);
+      showBanner("صاج دهبي وصل الفرن","العيش زاد 3 أرغفة");
+      say("صاج دهبي زوّد العيش");
+    }
+    renderQueue(); render();
+  }
+  function doGift(){
+    if(!inRound()) return;
+    if(S.elapsed<S.giftReadyAt){ say("الصاج الدهبي بيجهز، ثانية واحدة"); return; }
+    var typed=nameInput.value.trim(), person=null, isNew=false;
+    if(typed){
+      var idx=findInQueue("manual:"+typed.toLowerCase());
+      if(idx<0) for(var i=0;i<S.queue.length;i++)
+        if(S.queue[i].name===typed){ idx=i; break; }
+      if(idx>=0){ person=S.queue[idx]; }
+      else {
+        person=makePerson(typed,"manual:"+typed.toLowerCase(),liveMode());
+        S.queue.push(person); isNew=true;
+      }
+      nameInput.value="";
+    } else if(liveMode()){
+      say("اكتب اسم صاحب الهدية الأول، وبعدين دوس صاج دهبي");
+      nameInput.focus();
+      return;
+    } else if(S.queue.length>1){
+      person=S.queue[1+Math.floor(Math.random()*(S.queue.length-1))];
+    } else if(S.queue.length===1){
+      person=S.queue[0];
+    }
+    S.giftReadyAt=S.elapsed+2500;
+    applyGift(person, isNew);
+  }
+  /* a real gift from the live */
+  function realGift(name, key){
+    name=String(name||"مشاهد").slice(0,40);
+    if(!inRound()){ bufferJoiner(name,key); return; }
+    var now=Date.now();
+    if(now-(conn.giftBy[key]||0)<3000 || now-conn.lastGiftAt<900) return;
+    conn.giftBy[key]=now; conn.lastGiftAt=now;
+    var idx=findInQueue(key), person, isNew=false;
+    if(idx>=0){ person=S.queue[idx]; }
+    else {
+      person=makePerson(name,key,true);
+      S.queue.push(person); isNew=true;
+    }
+    applyGift(person, isNew);
+  }
+
+  /* ---------- live connection (TikTok via a relay service) ---------- */
+  function refreshConnUI(){
+    var badge=$("connBadge"), badgeText=$("connBadgeText"),
+        status=$("connStatus"), connectBtn=$("connectBtn"), disconnectBtn=$("disconnectBtn");
+    var pendingNote=pending.length ? " وفيه "+pending.length+" مستنيين الجولة الجاية." : "";
+    badge.className="livebadge";
+    status.className="conn-status";
+    connectBtn.disabled=false;
+    disconnectBtn.hidden=true;
+    if(conn.status==="connecting"){
+      badge.classList.add("warn");
+      badgeText.textContent="بيتصل بلايف @"+conn.user+"…";
+      status.textContent="بنحاول نوصل للايف @"+conn.user+"… اتأكد إنك لايف فعلًا دلوقتي، واستنى ثواني."+pendingNote;
+      connectBtn.disabled=true;
+      connectBtn.textContent="بيتصل…";
+      disconnectBtn.hidden=false;
+    } else if(conn.status==="on"){
+      badge.classList.add("ok");
+      badgeText.textContent="متصل بلايف @"+conn.user;
+      status.classList.add("ok");
+      status.textContent=(conn.confirmed
+        ? "متصل بلايف @"+conn.user+". اللي يكتب «عيش» هيدخل الطابور باسمه، واللايك يسرّع الفرن، والهدية تعمل صاج دهبي."
+        : "اتصلنا بخدمة الربط ومستنيين أول تعليق أو لايك من اللايف. لو ما جاش حاجة، اتأكد إنك لايف وإن اسم الحساب صح.")+pendingNote;
+      connectBtn.textContent="متصل — دوس عشان تعيد الاتصال";
+      disconnectBtn.hidden=false;
+    } else if(conn.status==="error"){
+      badge.classList.add("err");
+      badgeText.textContent="الربط ما كملش — يدوي شغال";
+      status.classList.add("err");
+      status.textContent=(conn.detail||"الربط ما كملش.")+" جرّب تاني وانت لايف، أو شغّل التحكم اليدوي بالأزرار تحت اللعبة."+pendingNote;
+      connectBtn.textContent="حاول الربط تاني";
+    } else {
+      badgeText.textContent=typedUser()
+        ? "مش مربوط باللايف"
+        : "مش مربوط باللايف";
+      status.textContent="لسه ما اتربطش. ابدأ اللايف الأول، وبعدين ارجع هنا ودوس «اربط باللايف»."+pendingNote;
+      connectBtn.textContent="اربط باللايف";
+    }
+    if(!resumeOnClose){
+      $("startBtn").textContent = conn.status==="on" ? "ابدأ الجولة باللايف"
+        : typedUser() ? "ابدأ الجولة (تحكم يدوي)"
+        : "ابدأ الجولة";
+    }
+  }
+  function setConnStatus(status, detail){
+    conn.status=status;
+    if(detail!=null) conn.detail=detail;
+    refreshConnUI();
+  }
+  function buildWsUrl(user){
+    var custom=$("wsUrl").value.trim();
+    if(custom){
+      if(custom.indexOf("{user}")>=0) return custom.replace("{user}",encodeURIComponent(user));
+      return custom+(custom.indexOf("?")>=0?"&":"?")+"uniqueId="+encodeURIComponent(user);
+    }
+    var url="wss://ws.eulerstream.com?uniqueId="+encodeURIComponent(user);
+    var key=$("apiKey").value.trim();
+    if(key) url+="&apiKey="+encodeURIComponent(key);
+    return url;
+  }
+  function connectLive(){
+    var user=typedUser();
+    if(!/^[\w.]{2,24}$/.test(user)){
+      setConnStatus("error","اكتب اسم حسابك صح الأول، زي @username، من غير مسافات.");
+      $("ttUser").focus();
+      return;
+    }
+    ensureAudio(); keepAwake();
+    conn.user=user;
+    conn.wantConnected=true;
+    conn.retries=0;
+    conn.confirmed=false;
+    settings.autoAudience=false; syncToggles();
+    openSocket();
+  }
+  function openSocket(){
+    var gen=++conn.gen;
+    clearTimeout(conn.reconnectTimer);
+    if(conn.ws){ try{ conn.ws.onclose=null; conn.ws.close(); }catch(e){} conn.ws=null; }
+    setConnStatus("connecting");
+    var ws;
+    try{ ws=new WebSocket(buildWsUrl(conn.user)); }
+    catch(e){
+      conn.wantConnected=false;
+      setConnStatus("error","رابط خدمة الربط مش مظبوط.");
+      return;
+    }
+    conn.ws=ws;
+    ws.onopen=function(){
+      if(gen!==conn.gen) return;
+      conn.retries=0;
+      setConnStatus("on");
+      say("اتصلنا باللايف، مستنيين أول «عيش»");
+    };
+    ws.onmessage=function(ev){
+      if(gen!==conn.gen) return;
+      handleLiveMessage(ev.data);
+    };
+    ws.onerror=function(){ /* onclose follows and handles it */ };
+    ws.onclose=function(ev){
+      if(gen!==conn.gen) return;
+      conn.ws=null;
+      if(!conn.wantConnected){
+        if(conn.status!=="error") setConnStatus("off");
+        return;
+      }
+      if(conn.retries<4){
+        conn.retries++;
+        var wait=Math.min(20000, 3000*conn.retries);
+        setConnStatus("connecting");
+        $("connStatus").textContent="الاتصال اتقطع، بنحاول نوصل تاني كمان "+Math.round(wait/1000)+" ثواني… خليك لايف.";
+        conn.reconnectTimer=setTimeout(function(){
+          if(conn.wantConnected && gen===conn.gen) openSocket();
+        }, wait);
+      } else {
+        conn.wantConnected=false;
+        setConnStatus("error","مش عارفين نوصل للايف @"+conn.user+". اتأكد إنك لايف فعلًا وإن الاسم صح، ولو خدمة الربط طلبت مفتاح حطه في الإعدادات المتقدمة فوق.");
+        say("الربط ما كملش، التحكم اليدوي شغال");
+      }
+    };
+  }
+  function disconnectLive(){
+    conn.wantConnected=false;
+    conn.gen++;
+    clearTimeout(conn.reconnectTimer);
+    if(conn.ws){ try{ conn.ws.onclose=null; conn.ws.close(); }catch(e){} conn.ws=null; }
+    conn.confirmed=false;
+    setConnStatus("off");
+    say("فصلنا الربط باللايف");
+  }
+  function markConfirmed(){
+    if(!conn.confirmed){
+      conn.confirmed=true;
+      conn.retries=0;
+      refreshConnUI();
+    }
+  }
+  function handleLiveMessage(raw){
+    var msg=raw;
+    if(typeof raw==="string"){
+      try{ msg=JSON.parse(raw); }catch(e){ return; }
+    }
+    if(Array.isArray(msg)){
+      if(typeof msg[0]==="string" && msg[1]) msg={type:msg[0], data:msg[1]};
+      else { msg.forEach(handleLiveMessage); return; }
+    }
+    if(!msg || typeof msg!=="object") return;
+    var type=String(msg.type||msg.event||msg.eventType||msg.name||"").toLowerCase();
+    var data=msg.data||msg.payload||msg;
+    if(typeof data==="string"){
+      try{ data=JSON.parse(data); }catch(e){ data={}; }
+    }
+    if(type==="ping"){
+      try{ if(conn.ws) conn.ws.send(JSON.stringify({type:"pong"})); }catch(e){}
+      return;
+    }
+    var userObj=(data && data.user) || data || {};
+    var name=userObj.nickname||userObj.nickName||data.nickname||data.nickName||
+             userObj.uniqueId||data.uniqueId||"مشاهد";
+    var key="tt:"+String(userObj.uniqueId||data.uniqueId||userObj.userId||data.userId||name).toLowerCase();
+
+    if(type==="chat"||type==="comment"||type==="webcastchatmessage"||type==="chatmessage"){
+      markConfirmed();
+      var text=String(data.comment||data.text||data.content||"");
+      if(text.indexOf("عيش")>=0) realComment(name,key);
+      else if(Date.now()-(conn.lastChatSay||0)>4000){
+        conn.lastChatSay=Date.now();
+        say(name+" علّق: "+text.slice(0,40));
+      }
+    } else if(type==="like"||type==="webcastlikemessage"||type==="likemessage"){
+      markConfirmed();
+      realLike(data.likeCount||data.count||data.repeatCount||1);
+    } else if(type==="gift"||type==="webcastgiftmessage"||type==="giftmessage"){
+      markConfirmed();
+      if(data.repeatEnd===false) return; /* wait for the end of a gift streak */
+      realGift(name,key);
+    } else if(type==="member"||type==="join"||type==="webcastmembermessage"||
+              type==="roomuser"||type==="connected"||type==="connect"){
+      markConfirmed();
+    } else if(type==="liveend"||type==="streamend"||type==="disconnected"||type==="webcastcontrolmessage"){
+      conn.wantConnected=false;
+      setConnStatus("error","اللايف خلص أو الاتصال اتقفل من عند تيك توك.");
+      try{ if(conn.ws) conn.ws.close(); }catch(e){}
+    } else if(type==="error"){
+      conn.wantConnected=false;
+      var m=(data && data.message)||msg.message||"";
+      setConnStatus("error","خدمة الربط ردت بخطأ"+(m?": "+String(m).slice(0,120):"")+".");
+      try{ if(conn.ws) conn.ws.close(); }catch(e){}
+    }
+  }
+
+  /* ---------- funny events ---------- */
+  var EVENTS=[
+    {id:"fire", run:function(){
+      S.pauseUntil=S.elapsed+4200; S.fireUntil=S.elapsed+4200;
+      showBanner("الفرن ولّع","المعلم بيطفيه بالميا، العيش هيتأخر حبة",4200);
+      say("الفرن ولّع والطابور بيصرخ");
+    }},
+    {id:"inspector", run:function(){
+      S.pauseUntil=S.elapsed+3400;
+      showBanner("مفتش التموين وصل","كله وقف مظبوط ومحدش بيزوغ",3400);
+      say("مفتش التموين بيراجع البطايق");
+    }},
+    {id:"flour", run:function(){
+      S.breadLeft+=5;
+      showBanner("عم حسن جاب دقيق زيادة","العيش زاد 5 أرغفة، يا فرحة الطابور");
+      say("دقيق زيادة وصل، العيش زاد");
+    }},
+    {id:"dough", run:function(){
+      S.boostUntil=S.elapsed+9000;
+      showBanner("العجينة خمرت بسرعة","الفرن هيطلع عيش أسرع لمدة 9 ثواني");
+      say("العجينة خمرت والفرن طاير");
+    }},
+    {id:"power", run:function(){
+      S.pauseUntil=S.elapsed+3000; S.darkUntil=S.elapsed+3000;
+      showBanner("الكهربا قطعت","الفرن البلدي شغال بالحطب أصلًا، بس الدنيا ضلمت",3000);
+      say("الكهربا قطعت والطابور مستني");
+    }},
+    {id:"cutter", run:function(){
+      if(S.queue.length>3){
+        var i=1+Math.floor(Math.random()*(S.queue.length-1));
+        var p=S.queue.splice(i,1)[0]; S.queue.push(p);
+        renderQueue();
+        showBanner(escapeHtml(p.name)+" حاول يزوغ","الناس شافته ورجع آخر الطابور");
+        say(p.name+" حاول يزوغ ورجع ورا");
+      } else {
+        showBanner("واحد حاول يزوغ","بس الطابور قصير فاتكسف ورجع مكانه");
+      }
+    }},
+    {id:"tray", run:function(){
+      var lost=Math.min(2,Math.max(0,S.breadLeft-S.ready));
+      S.breadLeft-=lost;
+      showBanner("صاج وقع على الأرض", lost? "راح "+lost+" رغيف، ربنا يعوض" : "الحمد لله مفيش عيش راح");
+      say("صاج وقع، يا خسارة");
+    }}
+  ];
+  function fireEvent(){
+    var pool=EVENTS.filter(function(e){return e.id!==S.lastEvent;});
+    var e=pool[Math.floor(Math.random()*pool.length)];
+    S.lastEvent=e.id; e.run();
+    S.nextEvent=S.elapsed+12000+Math.random()*7000;
+  }
+
+  /* ---------- serving ---------- */
+  function flyLoaf(){
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var front=queueBox.querySelector(".qrow.front");
+    if(!front) return;
+    var sr=scene.getBoundingClientRect(), fr=front.getBoundingClientRect();
+    var el=document.createElement("span");
+    el.className="fly-loaf mini-loaf";
+    el.style.width="30px"; el.style.height="19px";
+    el.style.left="50%"; el.style.top="52%";
+    scene.appendChild(el);
+    var dx=(fr.left+fr.width/2)-(sr.left+sr.width/2);
+    var dy=(fr.top+fr.height/2)-(sr.top+sr.height*0.52);
+    var anim=el.animate([
+      {transform:"translate(-50%,-50%) scale(1) rotate(0deg)",opacity:1},
+      {transform:"translate(calc(-50% + "+(dx*0.5)+"px), calc(-50% + "+(dy*0.4-46)+"px)) scale(1.15) rotate(-14deg)",opacity:1,offset:.55},
+      {transform:"translate(calc(-50% + "+dx+"px), calc(-50% + "+dy+"px)) scale(.8) rotate(8deg)",opacity:.9}
+    ],{duration:620,easing:"ease-in-out"});
+    anim.onfinish=function(){ el.remove(); };
+  }
+  function serveOne(){
+    var p=S.queue[0];
+    if(!p || S.ready<=0 || S.breadLeft<=0) return;
+    S.ready--; S.breadLeft--; S.served++; p.got++;
+    flyLoaf();
+    if(p.got>=p.want){
+      p.finishedAt=S.elapsed;
+      S.queue.shift(); S.done.push(p);
+      say(p.name+" خد عيشه كله ومشي مبسوط");
+    } else {
+      say(p.name+" خد رغيف سخن، فاضله "+(p.want-p.got));
+    }
+    renderQueue(); render();
+    if(S.breadLeft<=0) endRound("bread");
+  }
+
+  /* ---------- game loop ---------- */
+  function tick(now){
+    if(S.phase!=="playing") return;
+    var dt=Math.min(250, now-lastTick); lastTick=now;
+    S.elapsed+=dt; S.timeLeft-=dt;
+    S.heat=Math.max(0,S.heat-dt*0.006);
+
+    var paused=S.elapsed<S.pauseUntil;
+    var canBake=S.breadLeft>S.ready && !(S.ready>=5 && !S.queue.length);
+    if(!paused && canBake){
+      S.bake+=dt*speedMult()/BASE_BAKE_MS;
+      if(S.bake>=1){ S.bake=0; S.ready++; }
+    }
+    if(!paused && S.queue.length && S.ready>0 && S.elapsed-S.lastServe>680){
+      S.lastServe=S.elapsed; serveOne();
+      if(S.phase!=="playing") return;
+    }
+    if(settings.autoAudience && !liveMode()){
+      if(S.elapsed>=S.nextAutoComment){
+        S.nextAutoComment=S.elapsed+4200+Math.random()*3800;
+        if(S.queue.length<18){ S.comments++; addToQueue(pickName()); }
+      }
+      if(S.elapsed>=S.nextAutoLike){
+        S.nextAutoLike=S.elapsed+3000+Math.random()*3000;
+        doLike(2+Math.floor(Math.random()*5));
+      }
+    }
+    if(S.elapsed>=S.nextEvent && S.timeLeft>6000) fireEvent();
+    render();
+    if(S.timeLeft<=0){ endRound("time"); return; }
+    timer=requestAnimationFrame(tick);
+  }
+
+  function startRound(){
+    clearAutoNext();
+    ensureAudio(); keepAwake();
+    var live=liveMode();
+    if(live){ settings.autoAudience=false; syncToggles(); }
+    S=freshState(); S.phase="playing";
+    usedNames={};
+    /* people who commented during the podium/setup start this round */
+    pending.splice(0,40).forEach(function(x){
+      S.queue.push(makePerson(x.name, x.key, true));
+      S.comments++;
+    });
+    if(!live && settings.autoAudience && !S.queue.length)
+      for(var i=0;i<7;i++) S.queue.push(makePerson(pickName()));
+    resumeOnClose=false;
+    $("setupCloseBtn").hidden=true;
+    $("newRoundBtn").hidden=true;
+    $("startOverlay").hidden=true;
+    $("endOverlay").hidden=true;
+    $("pauseBtn").hidden=false;
+    $("pauseBtn").textContent="❚❚";
+    $("pauseBtn").setAttribute("aria-label","إيقاف مؤقت");
+    say(live ? "الجولة بدأت، "+settings.bread+" رغيف بس. اكتبوا «عيش» عشان تدخلوا الطابور"
+             : "الجولة بدأت، "+settings.bread+" رغيف بس. الحق رغيفك");
+    renderQueue(); render(); refreshConnUI();
+    lastTick=performance.now();
+    cancelAnimationFrame(timer);
+    timer=requestAnimationFrame(tick);
+  }
+  function clearAutoNext(){
+    if(autoNextTimer){ clearInterval(autoNextTimer); autoNextTimer=null; }
+    $("autoNextText").hidden=true;
+  }
+  function scheduleAutoNext(){
+    clearAutoNext();
+    if(!settings.autoNext) return;
+    var left=10, el=$("autoNextText");
+    el.hidden=false;
+    el.textContent="جولة جديدة هتبدأ لوحدها بعد "+left+" ثواني — اللي يكتب «عيش» دلوقتي هيبدأ الطابور";
+    autoNextTimer=setInterval(function(){
+      left--;
+      if(left<=0){ clearAutoNext(); startRound(); return; }
+      el.textContent="جولة جديدة هتبدأ لوحدها بعد "+left+" ثواني — اللي يكتب «عيش» دلوقتي هيبدأ الطابور";
+    },1000);
+  }
+
+  function endRound(reason){
+    if(S.phase!=="playing") return;
+    S.phase="finished";
+    cancelAnimationFrame(timer);
+    $("pauseBtn").hidden=true;
+    var ranked=S.done.slice().sort(function(a,b){
+      return b.got-a.got || a.finishedAt-b.finishedAt;
+    });
+    var partial=S.queue.filter(function(p){return p.got>0;})
+      .sort(function(a,b){return b.got-a.got;});
+    var all=ranked.concat(partial);
+    $("endTitle").textContent = reason==="time" ? "الوقت خلص" : "العيش خلص";
+    $("endTag").textContent = S.queue.length
+      ? "ولسه "+S.queue.length+" في الطابور ما لحقوش"
+      : "والطابور كله لحق عيشه";
+    var order=[1,0,2], labels={0:"1",1:"2",2:"3"}, html="";
+    order.forEach(function(idx){
+      var p=all[idx]; if(!p) return;
+      html+='<div class="pod p'+(idx+1)+'">'
+        +'<div class="avatar" style="background:'+p.color+'">'+initialOf(p.name)+'</div>'
+        +'<div class="pnm">'+escapeHtml(p.name)+'</div>'
+        +'<div class="ploaf">'+p.got+' رغيف</div>'
+        +'<div class="block">'+labels[idx]+'</div></div>';
+    });
+    $("podium").innerHTML=html || '<p style="font-weight:800;color:var(--muted)">محدش لحق ياخد عيش المرة دي</p>';
+    var rest=all.slice(3), rhtml="";
+    rest.forEach(function(p,i){
+      rhtml+='<div><span>'+(i+4)+'. '+escapeHtml(p.name)+'</span><span>'+p.got+' رغيف</span></div>';
+    });
+    $("restList").innerHTML=rhtml;
+    $("stComments").textContent=S.comments;
+    $("stLikes").textContent=S.likes;
+    $("stGifts").textContent=S.gifts;
+    $("stServed").textContent=S.served;
+    render();
+    beep(523,.14,0); beep(659,.14,.13); beep(784,.22,.26);
+    setTimeout(function(){
+      if(S.phase!=="finished") return;
+      $("endOverlay").hidden=false;
+      scheduleAutoNext();
+    }, 650);
+  }
+
+  /* ---------- wiring ---------- */
+  function syncToggles(){
+    $("autoToggle").setAttribute("aria-pressed", String(settings.autoAudience));
+    $("setupAutoToggle").setAttribute("aria-pressed", String(settings.autoAudience));
+    $("autoNextToggle").setAttribute("aria-pressed", String(settings.autoNext));
+    $("soundToggle").setAttribute("aria-pressed", String(settings.sound));
+    $("cleanBtn").setAttribute("aria-pressed", String(settings.clean));
+    $("cleanBtn2").textContent=settings.clean ? "العرض النظيف شغال — دوس للإلغاء" : "عرض نظيف للايف";
+  }
+  function setAutoAudience(on){
+    settings.autoAudience=on;
+    syncToggles();
+    say(on ? "الجمهور التلقائي بيتحرك لوحده دلوقتي"
+           : "الجمهور التلقائي واقف، التحكم كله في إيدك");
+  }
+  function pauseGame(){
+    if(S.phase!=="playing") return;
+    S.phase="paused"; cancelAnimationFrame(timer);
+    $("pauseBtn").textContent="▶";
+    $("pauseBtn").setAttribute("aria-label","كمّل اللعب");
+    render();
+  }
+  function resumeGame(){
+    if(S.phase!=="paused") return;
+    S.phase="playing";
+    $("pauseBtn").textContent="❚❚";
+    $("pauseBtn").setAttribute("aria-label","إيقاف مؤقت");
+    lastTick=performance.now();
+    cancelAnimationFrame(timer);
+    timer=requestAnimationFrame(tick);
+    render();
+  }
+  function openSetup(){
+    clearAutoNext();
+    $("endOverlay").hidden=true;
+    if(S.phase==="playing") pauseGame();
+    resumeOnClose=(S.phase==="paused");
+    $("setupCloseBtn").hidden=!(resumeOnClose || S.phase==="finished");
+    $("newRoundBtn").hidden=!resumeOnClose;
+    refreshConnUI();
+    if(resumeOnClose) $("startBtn").textContent="كمّل اللعب";
+    $("startOverlay").hidden=false;
+  }
+  function closeSetup(){
+    $("startOverlay").hidden=true;
+    if(resumeOnClose){ resumeOnClose=false; resumeGame(); say("كمّلنا، الحق رغيفك"); }
+    else if(S.phase==="finished"){ $("endOverlay").hidden=false; scheduleAutoNext(); }
+    refreshConnUI();
+  }
+  function toggleClean(){
+    settings.clean=!settings.clean;
+    document.body.classList.toggle("clean", settings.clean);
+    syncToggles();
+    say(settings.clean ? "عرض نظيف للايف: أزرار التحكم مخفية"
+                       : "أزرار التحكم ظهرت تاني");
+  }
+
+  $("startBtn").addEventListener("click", function(){
+    if(resumeOnClose) closeSetup();
+    else startRound();
+  });
+  $("againBtn").addEventListener("click", startRound);
+  $("commentBtn").addEventListener("click", doComment);
+  $("likeBtn").addEventListener("click", function(){ doLike(1); });
+  $("giftBtn").addEventListener("click", doGift);
+  nameInput.addEventListener("keydown", function(e){
+    if(e.key==="Enter"){ e.preventDefault(); doComment(); }
+  });
+  $("autoToggle").addEventListener("click", function(){ setAutoAudience(!settings.autoAudience); });
+  $("setupAutoToggle").addEventListener("click", function(){ setAutoAudience(!settings.autoAudience); });
+  $("autoNextToggle").addEventListener("click", function(){
+    settings.autoNext=!settings.autoNext; syncToggles();
+    if(!settings.autoNext) clearAutoNext();
+  });
+  $("soundToggle").addEventListener("click", function(){
+    settings.sound=!settings.sound; syncToggles(); ensureAudio();
+    if(settings.sound) beep(784,.12,0);
+  });
+  function syncRoundSettings(){
+    var tb=$("timeSeg").querySelectorAll("button"), bb=$("breadSeg").querySelectorAll("button"), i;
+    for(i=0;i<tb.length;i++)
+      tb[i].setAttribute("aria-pressed", String(parseInt(tb[i].getAttribute("data-ms"),10)===settings.roundMs));
+    for(i=0;i<bb.length;i++)
+      bb[i].setAttribute("aria-pressed", String(parseInt(bb[i].getAttribute("data-bread"),10)===settings.bread));
+    $("gameTag").textContent="فرن بلدي، طابور طويل، و"+settings.bread+" رغيف بس في الجولة. مين هيلحق؟";
+    if(S.phase==="idle"){ S.timeLeft=settings.roundMs; S.breadLeft=settings.bread; render(); }
+  }
+  $("timeSeg").addEventListener("click", function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    settings.roundMs=parseInt(b.getAttribute("data-ms"),10)||90000;
+    syncRoundSettings();
+  });
+  $("breadSeg").addEventListener("click", function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    settings.bread=parseInt(b.getAttribute("data-bread"),10)||30;
+    syncRoundSettings();
+  });
+  $("copyPinBtn").addEventListener("click", function(){
+    var text="اكتب «عيش» في التعليقات وادخل الطابور باسمك قبل ما العيش يخلص! اللايك يسرّع الفرن، والهدية تعمل صاج دهبي وتقدّمك في الطابور";
+    var btn=this, done=function(){
+      btn.textContent="اتنسخ، الصقه وثبّته في اللايف";
+      setTimeout(function(){ btn.textContent="انسخ التعليق المثبّت للايف"; },2600);
+    };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  });
+  function fallbackCopy(text){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); }catch(e){}
+    ta.remove();
+  }
+  $("pauseBtn").addEventListener("click", function(){
+    if(S.phase==="playing"){ pauseGame(); say("اللعبة واقفة مؤقتًا"); }
+    else if(S.phase==="paused"){ resumeGame(); say("كمّلنا، الحق رغيفك"); }
+  });
+  $("settingsBtn").addEventListener("click", openSetup);
+  exitBtn.addEventListener("click", openSetup);
+  $("newRoundBtn").addEventListener("click", startRound);
+  $("endSettingsBtn").addEventListener("click", openSetup);
+  $("setupCloseBtn").addEventListener("click", closeSetup);
+  $("cleanBtn").addEventListener("click", toggleClean);
+  $("cleanBtn2").addEventListener("click", function(){ toggleClean(); });
+  $("fullscreenBtn").addEventListener("click", function(){
+    try{
+      if(document.fullscreenElement) document.exitFullscreen();
+      else {
+        var p=document.documentElement.requestFullscreen();
+        if(p && p.catch) p.catch(function(){
+          $("connStatus").textContent="المتصفح رفض ملء الشاشة هنا. افتح اللعبة في متصفح الموبايل نفسه وجرّب تاني.";
+        });
+      }
+    }catch(e){
+      $("connStatus").textContent="ملء الشاشة مش متاح هنا. افتح اللعبة في متصفح الموبايل نفسه وجرّب تاني.";
+    }
+    keepAwake();
+  });
+  $("connectBtn").addEventListener("click", connectLive);
+  $("disconnectBtn").addEventListener("click", disconnectLive);
+  $("ttUser").addEventListener("input", function(){
+    if(typedUser() && settings.autoAudience){ settings.autoAudience=false; syncToggles(); }
+    refreshConnUI();
+  });
+  $("ttUser").addEventListener("keydown", function(e){
+    if(e.key==="Enter"){ e.preventDefault(); connectLive(); }
+  });
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState!=="visible") return;
+    if(S.phase==="playing" || conn.status==="on") keepAwake();
+    if(conn.wantConnected && !conn.ws){
+      clearTimeout(conn.reconnectTimer);
+      openSocket();
+    }
+  });
+
+  /* a bookmarked link can carry the username: ?user=@name */
+  try{
+    var q=new URLSearchParams(window.location.search);
+    var preset=q.get("user")||q.get("username")||q.get("tt");
+    if(preset){
+      $("ttUser").value=preset;
+      settings.autoAudience=false;
+    }
+  }catch(e){}
+
+  syncToggles(); syncRoundSettings();
+  renderQueue(); render(); refreshConnUI();
+})();
+</script>
+</body>
+</html>
